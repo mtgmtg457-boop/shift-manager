@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>玉峰苑勤務管理表</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: #f8f9fa; color: #1a1a1a; }
+.wrap { max-width: 480px; margin: 0 auto; padding: 12px 8px 40px; }
+h1 { font-size: 20px; font-weight: 600; text-align: center; margin-bottom: 12px; letter-spacing: 0.03em; }
+.nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; }
+.nav button { font-size: 22px; padding: 6px 18px; border: 1px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; min-height: 44px; }
+.nav span { font-size: 18px; font-weight: 500; min-width: 110px; text-align: center; }
+.save-msg { text-align: center; font-size: 14px; font-weight: 500; color: #16a34a; height: 20px; margin-bottom: 6px; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+thead tr { background: #f1f5f9; }
+th { padding: 10px 4px; font-size: 15px; font-weight: 600; text-align: center; border-bottom: 1px solid #e2e8f0; }
+th:first-child { font-size: 13px; font-weight: 400; color: #64748b; width: 52px; }
+td { padding: 5px 4px; border-bottom: 0.5px solid #e2e8f0; vertical-align: middle; }
+td:first-child { text-align: center; width: 52px; }
+.day-num { font-size: 15px; }
+.day-jp { font-size: 12px; color: #94a3b8; }
+.today-badge { font-size: 10px; color: #6366f1; font-weight: 600; }
+.sun .day-num { color: #dc2626; } .sun .day-jp { color: #fca5a5; }
+.sat .day-num { color: #2563eb; } .sat .day-jp { color: #93c5fd; }
+.today-row { background: rgba(99,102,241,0.05); }
+.shift-btn { width: 100%; min-height: 48px; border-radius: 8px; border: 1px dashed #cbd5e1; background: transparent; color: #94a3b8; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.shift-btn.filled { border: none; }
+.shift-btn .code { font-size: 15px; font-weight: 600; }
+.shift-btn .time { font-size: 10px; opacity: 0.85; }
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: #fff; border-radius: 16px 16px 0 0; padding: 16px 12px 32px; width: 100%; max-width: 480px; }
+.modal h3 { font-size: 15px; font-weight: 500; color: #64748b; margin-bottom: 12px; text-align: center; }
+.modal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.modal-btn { padding: 10px 4px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; -webkit-tap-highlight-color: transparent; }
+.modal-btn .mtime { font-size: 10px; font-weight: 400; opacity: 0.85; }
+.modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+.del-btn { flex: 1; padding: 12px; background: #fee2e2; color: #991b1b; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.close-btn { flex: 1; padding: 12px; background: #f1f5f9; color: #475569; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.legend { margin-top: 12px; padding: 10px 12px; background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.legend-title { font-size: 13px; color: #64748b; margin-bottom: 8px; font-weight: 500; }
+.legend-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.legend-item { border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; line-height: 1.5; }
+.legend-item span { font-size: 10px; font-weight: 400; margin-left: 4px; opacity: 0.85; }
+.loading { text-align: center; padding: 3rem; color: #94a3b8; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>玉峰苑勤務管理表</h1>
+  <div class="nav">
+    <button id="prev">‹</button>
+    <span id="month-label"></span>
+    <button id="next">›</button>
+  </div>
+  <div class="save-msg" id="save-msg"></div>
+  <div id="table-wrap"><div class="loading">読み込み中...</div></div>
+  <div class="legend">
+    <div class="legend-title">勤務記号一覧</div>
+    <div class="legend-grid" id="legend"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <div class="modal-grid" id="modal-grid"></div>
+    <div class="modal-actions">
+      <button class="del-btn" id="del-btn">削除</button>
+      <button class="close-btn" id="close-btn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyT_sIVHQBbm3mLQ9l838OgqiAFvkkiL6B_jca3eBHLpCVMBGMY7dLcwik1kkTLTFcqhg/exec";
+
+const MEMBERS = ["なおぽん", "かなぽん"];
+const SHIFTS = [
+  { code:"D",   time:"8:30〜17:00",  bg:"#dbeafe", color:"#1e40af" },
+  { code:"D1",  time:"9:00〜18:00",  bg:"#e0e7ff", color:"#3730a3" },
+  { code:"D2",  time:"9:00〜18:00",  bg:"#ede9fe", color:"#5b21b6" },
+  { code:"B",   time:"7:00〜16:00",  bg:"#fef9c3", color:"#854d0e" },
+  { code:"C1",  time:"9:30〜18:30",  bg:"#dcfce7", color:"#166534" },
+  { code:"C2",  time:"10:00〜19:00", bg:"#d1fae5", color:"#065f46" },
+  { code:"夜勤", time:"16:45〜9:45", bg:"#fce7f3", color:"#9d174d" },
+  { code:"休み", time:"",            bg:"#f1f5f9", color:"#475569" },
+];
+const DAYS_JP = ["日","月","火","水","木","金","土"];
+
+const now = new Date();
+let year = now.getFullYear(), month = now.getMonth();
+let allData = {};
+let editing = null;
+
+function monthKey(y, m) { return `${y}-${String(m+1).padStart(2,"0")}`; }
+function daysIn(y, m) { return new Date(y, m+1, 0).getDate(); }
+
+async function loadData() {
+  try {
+    const res = await fetch(GAS_URL);
+    const json = await res.json();
+    const cur = monthKey(now.getFullYear(), now.getMonth());
+    Object.keys(json).forEach(k => { if (k >= cur) allData[k] = json[k]; });
+  } catch(e) { console.error(e); }
+  render();
+}
+
+async function saveData() {
+  try {
+    await fetch(GAS_URL, { method:"POST", body: JSON.stringify(allData) });
+    showMsg("保存しました ✓");
+  } catch(e) { showMsg("保存失敗"); }
+}
+
+function showMsg(t) {
+  const el = document.getElementById("save-msg");
+  el.textContent = t;
+  setTimeout(() => el.textContent = "", 2000);
+}
+
+function getShift(member, day) {
+  return allData?.[monthKey(year,month)]?.[member]?.[day] || null;
+}
+
+function setShift(member, day, code) {
+  const mk = monthKey(year, month);
+  if (!allData[mk]) allData[mk] = {};
+  if (!allData[mk][member]) allData[mk][member] = {};
+  if (code === null) delete allData[mk][member][day];
+  else allData[mk][member][day] = code;
+  saveData();
+  closeModal();
+  render();
+}
+
+function openModal(member, day) {
+  editing = { member, day };
+  const shift = getShift(member, day);
+  document.getElementById("modal-title").textContent = `${month+1}月${day}日　${member}`;
+  const grid = document.getElementById("modal-grid");
+  grid.innerHTML = "";
+  SHIFTS.forEach(s => {
+    const btn = document.createElement("button");
+    btn.className = "modal-btn";
+    btn.style.background = shift === s.code ? s.color : s.bg;
+    btn.style.color = shift === s.code ? "#fff" : s.color;
+    btn.innerHTML = `<span>${s.code}</span>${s.time ? `<span class="mtime">${s.time}</span>` : ""}`;
+    btn.onclick = () => setShift(member, day, s.code);
+    grid.appendChild(btn);
+  });
+  document.getElementById("del-btn").style.display = shift ? "" : "none";
+  document.getElementById("modal-bg").classList.add("open");
+}
+
+function closeModal() {
+  editing = null;
+  document.getElementById("modal-bg").classList.remove("open");
+}
+
+function render() {
+  document.getElementById("month-label").textContent = `${year}年${month+1}月`;
+  const days = daysIn(year, month);
+  let html = `<table><thead><tr><th>日付</th>${MEMBERS.map(m=>`<th>${m}</th>`).join("")}</tr></thead><tbody>`;
+  for (let d = 1; d <= days; d++) {
+    const dow = new Date(year, month, d).getDay();
+    const isToday = year===now.getFullYear()&&month===now.getMonth()&&d===now.getDate();
+    const cls = dow===0?"sun":dow===6?"sat":"";
+    html += `<tr class="${cls}${isToday?" today-row":""}">`;
+    html += `<td class="${cls}"><div class="day-num">${d}</div><div class="day-jp">${DAYS_JP[dow]}</div>${isToday?'<div class="today-badge">今日</div>':''}</td>`;
+    MEMBERS.forEach(member => {
+      const shift = getShift(member, d);
+      const s = SHIFTS.find(x => x.code === shift);
+      html += `<td><button class="shift-btn${shift?" filled":""}" style="${s?`background:${s.bg};color:${s.color}`:""}" onclick="openModal('${member}',${d})">`;
+      if (shift) html += `<span class="code">${shift}</span>${s?.time?`<span class="time">${s.time}</span>`:""}`;
+      else html += "+";
+      html += `</button></td>`;
+    });
+    html += "</tr>";
+  }
+  html += "</tbody></table>";
+  document.getElementById("table-wrap").innerHTML = html;
+
+  const lg = document.getElementById("legend");
+  lg.innerHTML = SHIFTS.map(s => `<div class="legend-item" style="background:${s.bg};color:${s.color}">${s.code}${s.time?`<span>${s.time}</span>`:""}</div>`).join("");
+}
+
+document.getElementById("prev").onclick = () => { if(month===0){year--;month=11;}else month--; render(); };
+document.getElementById("next").onclick = () => { if(month===11){year++;month=0;}else month++; render(); };
+document.getElementById("close-btn").onclick = closeModal;
+document.getElementById("del-btn").onclick = () => { if(editing) setShift(editing.member, editing.day, null); };
+document.getElementById("modal-bg").onclick = e => { if(e.target===document.getElementById("modal-bg")) closeModal(); };
+
+loadData();
+</script>
+</body>
+</html>
